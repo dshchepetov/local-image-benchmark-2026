@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ChatGPT vs 5 локальных моделей на RTX 4090 — Большой тест 2026</title>
+  <meta name="description" content="46 локальных генераций на RTX 4090 по 10 реальным YouTube-задачам: FLUX 3 Image Klein, Krea 2 Turbo, Z-Image-Turbo, Qwen-Image и Kandinsky 5.0 против ChatGPT. Все картинки в полном разрешении." />
+  <meta property="og:title" content="Можно ли заменить ChatGPT на локальную RTX 4090? Тест 5 моделей" />
+  <meta property="og:description" content="10 реальных задач из YouTube-продакшена (персонажи, гуашь, фотореал, 3D-разрезы, обложки RU/DE/EN). Все изображения с зумом 1:1 и честными багами." />
+  <meta property="og:image" content="https://dshchepetov.github.io/local-image-benchmark-2026/og-cover.jpg" />
+  <meta property="og:type" content="article" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <style>
+    :root {
+      --bg: #0c0e13;
+      --surface: #131720;
+      --surface-2: #191f2b;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --ink: #f3efe6;
+      --ink-muted: #9ea8b8;
+      --gold: #e5b55d;
+      --win: #4cc38a;
+      --warn: #eab308;
+      --bad: #f87171;
+      --good: #60a5fa;
+      --radius: 14px;
+      --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: radial-gradient(1200px 600px at 15% -10%, rgba(229, 181, 93, 0.08), transparent 60%),
+                  radial-gradient(900px 500px at 90% 0%, rgba(76, 195, 138, 0.06), transparent 55%),
+                  var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--gold); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .wrap { max-width: 1440px; margin: 0 auto; padding: 0 24px; }
+
+    /* Hero */
+    header.hero {
+      padding: 56px 0 36px;
+      border-bottom: 1px solid var(--border);
+    }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--gold); background: rgba(229, 181, 93, 0.1);
+      border: 1px solid rgba(229, 181, 93, 0.25); padding: 5px 12px; border-radius: 999px;
+    }
+    h1 {
+      font-size: clamp(28px, 4.2vw, 48px); line-height: 1.12; letter-spacing: -0.025em;
+      margin: 18px 0 16px; max-width: 980px; font-weight: 800;
+    }
+    .lead {
+      font-size: clamp(16px, 1.5vw, 19px); color: var(--ink-muted); max-width: 820px; margin: 0 0 28px;
+    }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 24px;
+    }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px 20px;
+    }
+    .kpi .val { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+    .kpi .val.win { color: var(--win); }
+    .kpi .val.gold { color: var(--gold); }
+    .kpi .lbl { font-size: 13px; color: var(--ink-muted); margin-top: 4px; }
+
+    /* Sections */
+    section { padding: 40px 0; }
+    h2 { font-size: clamp(22px, 2.4vw, 30px); letter-spacing: -0.02em; margin: 0 0 16px; }
+    .section-note { color: var(--ink-muted); margin: -6px 0 22px; max-width: 820px; }
+
+    /* Summary Table */
+    .table-wrap {
+      overflow-x: auto; background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 920px; font-size: 14px; }
+    th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); background: rgba(255,255,255,0.02); }
+    tr:last-child td { border-bottom: none; }
+    tr.highlight { background: rgba(76, 195, 138, 0.06); }
+    tr.highlight-gold { background: rgba(229, 181, 93, 0.05); }
+    .m-name { font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .mono { font-family: var(--mono); font-size: 12.5px; color: #cbd5e1; }
+    .pill {
+      display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+      border: 1px solid var(--border-strong); color: var(--ink-muted); white-space: nowrap;
+    }
+    .pill.win { background: rgba(76,195,138,0.14); border-color: rgba(76,195,138,0.38); color: #7ae2b0; }
+    .pill.best { background: rgba(229,181,93,0.16); border-color: rgba(229,181,93,0.4); color: #f5cd7a; }
+    .pill.good { background: rgba(96,165,250,0.14); border-color: rgba(96,165,250,0.35); color: #93c5fd; }
+    .pill.warn { background: rgba(234,179,8,0.14); border-color: rgba(234,179,8,0.35); color: #fde047; }
+    .pill.bad { background: rgba(248,113,113,0.14); border-color: rgba(248,113,113,0.35); color: #fca5a5; }
+
+    /* Sticky Toolbar */
+    .toolbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(12, 14, 19, 0.9); backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+      padding: 12px 0;
+    }
+    .toolbar-inner {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    button.chip, select.chip {
+      background: var(--surface); color: var(--ink-muted); border: 1px solid var(--border-strong);
+      border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: 0.15s ease; font-family: inherit;
+    }
+    button.chip:hover { color: var(--ink); border-color: rgba(255,255,255,0.3); }
+    button.chip.active {
+      background: var(--ink); color: #0c0e13; border-color: var(--ink);
+    }
+    button.chip.model-chip.active {
+      background: rgba(229, 181, 93, 0.15); color: var(--ink); border-color: rgba(229, 181, 93, 0.55);
+    }
+    .compare-select { display: none; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-muted); }
+    .compare-select.visible { display: inline-flex; }
+    select.chip { color: var(--ink); background: var(--surface-2); padding-right: 26px; }
+
+    /* Case Cards */
+    .case-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 24px; margin-bottom: 28px;
+    }
+    .case-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 16px;
+      margin-bottom: 14px;
+    }
+    .case-title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .case-num {
+      font-family: var(--mono); font-weight: 800; font-size: 13px; color: #0c0e13;
+      background: var(--gold); padding: 3px 9px; border-radius: 6px;
+    }
+    .case-cat { font-size: 12px; color: var(--ink-muted); font-family: var(--mono); }
+    .case-card h3 { margin: 8px 0 6px; font-size: 21px; letter-spacing: -0.015em; }
+    .case-goal { margin: 0; color: var(--ink-muted); font-size: 14.5px; max-width: 920px; }
+
+    .refs-row {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      background: rgba(255,255,255,0.025); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 12px;
+    }
+    .refs-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted); font-family: var(--mono); }
+    .ref-thumb {
+      position: relative; width: 58px; height: 58px; border-radius: 8px; overflow: hidden;
+      border: 1px solid var(--border-strong); cursor: zoom-in; background: #0c0e13; padding: 0;
+    }
+    .ref-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ref-thumb span {
+      position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.72);
+      font-size: 10px; color: #fff; text-align: center; font-family: var(--mono);
+    }
+
+    /* Image Grid */
+    .img-grid {
+      display: grid; gap: 14px; margin-top: 18px;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    }
+    .img-grid.landscape {
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    }
+    .img-grid.compare-mode {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      max-width: 1120px;
+    }
+    .tile {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; display: flex; flex-direction: column; transition: border-color 0.15s ease;
+    }
+    .tile:hover { border-color: var(--border-strong); }
+    .tile.is-win { border-color: rgba(76, 195, 138, 0.45); }
+    .tile.is-base { border-color: rgba(229, 181, 93, 0.4); }
+    .tile-top {
+      padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tile-model { font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .tile-metrics { font-family: var(--mono); font-size: 11.5px; color: var(--ink-muted); white-space: nowrap; }
+    .tile-img-wrap {
+      position: relative; background: #090b10; cursor: zoom-in; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .tile-img-wrap img {
+      width: 100%; height: auto; display: block; transition: transform 0.2s ease;
+    }
+    .tile-img-wrap:hover img { transform: scale(1.015); }
+    .zoom-hint {
+      position: absolute; right: 8px; bottom: 8px; background: rgba(12,14,19,0.78);
+      color: #e2e8f0; font-size: 11px; padding: 3px 7px; border-radius: 6px;
+      opacity: 0; transition: opacity 0.15s ease; pointer-events: none;
+    }
+    .tile-img-wrap:hover .zoom-hint { opacity: 1; }
+    .tile-na {
+      min-height: 220px; display: flex; align-items: center; justify-content: center;
+      color: var(--ink-muted); font-family: var(--mono); font-size: 13px; padding: 24px; text-align: center;
+    }
+    .tile-foot {
+      padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      min-height: 36px;
+    }
+
+    .case-verdict {
+      margin-top: 16px; padding: 14px 16px; border-radius: 12px;
+      background: rgba(229, 181, 93, 0.06); border-left: 3px solid var(--gold);
+      font-size: 14.5px; color: #e8e4dc;
+    }
+    .case-verdict strong { color: var(--gold); }
+
+    details.prompt-box {
+      margin-top: 12px; font-size: 13px; color: var(--ink-muted);
+    }
+    details.prompt-box summary { cursor: pointer; font-weight: 600; color: var(--ink-muted); }
+    details.prompt-box p {
+      margin: 8px 0 0; padding: 12px; border-radius: 10px; background: #0b0d12;
+      border: 1px solid var(--border); font-family: var(--mono); font-size: 12px; line-height: 1.5; color: #cbd5e1;
+    }
+
+    /* Router & Conclusions */
+    .cards-3 {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px;
+    }
+    .info-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px;
+    }
+    .info-card h3 { margin: 0 0 10px; font-size: 18px; }
+    .info-card ul { margin: 0; padding-left: 18px; color: var(--ink-muted); font-size: 14.5px; }
+    .info-card li { margin-bottom: 6px; }
+
+    footer {
+      border-top: 1px solid var(--border); padding: 28px 0 48px; color: var(--ink-muted); font-size: 13px;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 100; background: rgba(7, 9, 13, 0.94);
+      backdrop-filter: blur(8px); display: none; flex-direction: column;
+    }
+    .lightbox.open { display: flex; }
+    .lb-bar {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 14px 20px; border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .lb-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .lb-controls { display: flex; gap: 8px; align-items: center; }
+    .lb-btn {
+      background: var(--surface-2); color: var(--ink); border: 1px solid var(--border-strong);
+      border-radius: 8px; padding: 7px 13px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .lb-btn:hover { background: #262f42; }
+    .lb-stage {
+      flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center;
+      padding: 16px; position: relative; overflow: hidden;
+    }
+    .lb-stage img {
+      max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.65);
+    }
+    .lb-strip {
+      display: flex; gap: 8px; padding: 10px 20px 14px; overflow-x: auto;
+      justify-content: center; border-top: 1px solid var(--border);
+    }
+    .lb-pill {
+      background: var(--surface); color: var(--ink-muted); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px; font-size: 12.5px; cursor: pointer; white-space: nowrap;
+    }
+    .lb-pill.active { background: var(--gold); color: #0c0e13; font-weight: 700; border-color: var(--gold); }
+
+    @media (max-width: 960px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cards-3 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .wrap { padding: 0 14px; }
+      .case-card { padding: 16px; }
+      .img-grid.compare-mode { grid-template-columns: 1fr !important; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">Бенчмарк · Декабрь 2026 · Локальная RTX 4090 (24 ГБ)</span>
+    <h1>Можно ли заменить ChatGPT на локальные модели генерации картинок?</h1>
+    <p class="lead">
+      Прогнали <strong>5 топовых open-weight моделей</strong> (46 локальных генераций) лоб в лоб против облачного ChatGPT/OpenAI ImageGen на <strong>10 реальных задачах из YouTube-продакшена</strong>: правки мастер-сетов с сохранением персонажей, историческая гуашь, фотореализм 70-х, 3D-разрезы и обложки на 3 языках (RU кириллица, DE умлауты, EN). Без черрипикинга — один seed, честные баги, полный зум.
+    </p>
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="val win">80–85%</div>
+        <div class="lbl">задач продакшена готовы переехать на локальную RTX 4090 прямо сейчас</div>
+      </div>
+      <div class="kpi">
+        <div class="val gold">3–7× быстрее</div>
+        <div class="lbl">7.7–24 с локально против ~52.5 с потока (и 285 с на 1 задачу) в облаке</div>
+      </div>
+      <div class="kpi">
+        <div class="val">5 моделей</div>
+        <div class="lbl">FLUX 3 Klein, Krea 2 Turbo, Z-Image-Turbo, Qwen-Image, Kandinsky 5.0</div>
+      </div>
+      <div class="kpi">
+        <div class="val">$0 / кадр</div>
+        <div class="lbl">12.9–13.5 ГБ VRAM у связки-победителя · экономия ~80% облачной квоты</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section id="summary">
+  <div class="wrap">
+    <h2>Сводная таблица всех 6 участников</h2>
+    <p class="section-note">
+      Железо: одна потребительская <strong>NVIDIA RTX 4090 (24 ГБ VRAM)</strong> на Windows. Чтобы тяжёлые модели не упирались в 24 ГБ и не свопились в RAM, текстовые энкодеры и диффузия разнесены в 2 чистых прохода (encode → denoise), для 12.8B/20B применён TorchAO FP8.
+    </p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Модель</th>
+            <th>Лицензия</th>
+            <th>Скорость (RTX 4090)</th>
+            <th>VRAM</th>
+            <th>T01–T04 · Правки и каст</th>
+            <th>T05–T07 · Сцены T2I</th>
+            <th>T08–T10 · Обложки RU/DE/EN</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><div class="m-name"><span class="dot" style="background:#9aa4b2"></span>ChatGPT / OpenAI</div><div class="mono">Облачный эталон</div></td>
+            <td>Подписка / API</td>
+            <td class="mono">~52.5 с поток<br>285 с (1 джоб)</td>
+            <td class="mono">Cloud</td>
+            <td><span class="pill best">Эталон</span> SSIM 0.59–0.99, держит микро-правки</td>
+            <td>Стабильно сильно (гуашь, фото, 3D)</td>
+            <td>3/3 чисто, на RU-обложке флаг вклеен плоским блоком</td>
+          </tr>
+          <tr class="highlight">
+            <td><div class="m-name"><span class="dot" style="background:#4cc38a"></span>FLUX 3 Image Klein <span class="pill win">🏆 #1 Универсал</span></div><div class="mono">5.6B BF16 · 16 шагов · до 10 рефов</div></td>
+            <td>FLUX Kommunity<br><span class="mono">комм. &lt; $5M/год</span></td>
+            <td class="mono"><strong>7.6–7.7 с</strong> (T2I)<br><strong>12.9–26.6 с</strong> (Edit)</td>
+            <td class="mono"><strong>12.9 ГБ</strong></td>
+            <td><span class="pill win">Прорыв</span> 100% каст на всех 4, T04 — 9.5/10, но плавает зум (T02)</td>
+            <td><strong>T05 гуашь 10/10 (7.7 с)</strong>, <strong>T07 3D 9.5/10 (7.7 с)</strong>, T06 фото средне</td>
+            <td><span class="pill win">3/3 без опечаток</span> RU + флаг + всадник, DE Ü, EN FUR MODE + Сэм</td>
+          </tr>
+          <tr class="highlight-gold">
+            <td><div class="m-name"><span class="dot" style="background:#e5b55d"></span>Krea 2 Turbo <span class="pill best">🔥 #1 Фотореал</span></div><div class="mono">12.8B FP8 · 8 шагов · T2I-only</div></td>
+            <td>Krea 2 Community<br><span class="mono">комм. &lt; $1M/год</span></td>
+            <td class="mono"><strong>24.2 с</strong> (T2I)</td>
+            <td class="mono"><strong>13.5 ГБ</strong></td>
+            <td><span class="pill">Только T2I</span> Не принимает референсы</td>
+            <td><strong>T06 фото лучше ChatGPT!</strong> T05 гуашь ок, <strong>T07 брак</strong> (поршни снаружи)</td>
+            <td><span class="pill win">RU 10/10</span> идеальная карта-флаг без рефов, DE 9.5/10, EN без каста</td>
+          </tr>
+          <tr>
+            <td><div class="m-name"><span class="dot" style="background:#60a5fa"></span>Z-Image-Turbo</div><div class="mono">6B BF16 · 8 шагов</div></td>
+            <td><strong>Apache 2.0</strong></td>
+            <td class="mono"><strong>9.2–14.3 с</strong></td>
+            <td class="mono">12.1 ГБ</td>
+            <td><span class="pill bad">Не подходит</span> I2I ломает каст и комнату</td>
+            <td><strong>#2 фотореал (10.6 с)</strong>, T05 хорошо, T07 разрывает блок и КПП</td>
+            <td>DE Ü 10/10 (9.3 с), EN текст ок без каста, RU опечатка «СТЕПЪ»</td>
+          </tr>
+          <tr>
+            <td><div class="m-name"><span class="dot" style="background:#a78bfa"></span>Qwen-Image 2511 / 2512</div><div class="mono">20B FP8 + Lightning LoRA 8ш</div></td>
+            <td><strong>Apache 2.0</strong></td>
+            <td class="mono">23–28 с (T2I)<br>34–62 с (Edit)</td>
+            <td class="mono">10.9–12.3 ГБ</td>
+            <td>Лучший лок фона (SSIM 0.61–0.68), но клонирует героев и ломает физику</td>
+            <td><strong>#2 3D cutaway (T07)</strong> с точным фоном #0D1119</td>
+            <td>DE чисто, но ломает кириллицу («СР'ИЛЫ»)</td>
+          </tr>
+          <tr>
+            <td><div class="m-name"><span class="dot" style="background:#f472b6"></span>Kandinsky 5.0 Lite</div><div class="mono">6B BF16 · 28 шагов</div></td>
+            <td><strong>MIT</strong></td>
+            <td class="mono">32–54 с</td>
+            <td class="mono">14.8 ГБ</td>
+            <td>1 референс, теряет каст, но на T02 удержал проём</td>
+            <td>Уступает FLUX 3 и Krea 2 по детализации</td>
+            <td>Чистая кириллица (T08), но опечатка «SCHIFIFE» на DE</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div class="toolbar">
+  <div class="wrap toolbar-inner">
+    <div class="btn-group" id="cat-filters">
+      <button class="chip active" data-cat="all">Все 10 тестов</button>
+      <button class="chip" data-cat="edit">Правки и каст (T01–T04)</button>
+      <button class="chip" data-cat="t2i">Сцены T2I (T05–T07)</button>
+      <button class="chip" data-cat="cover">Обложки RU/DE/EN (T08–T10)</button>
+    </div>
+    <div class="btn-group">
+      <button class="chip active" id="mode-grid">Сетка (все модели)</button>
+      <button class="chip" id="mode-compare">1 на 1: ChatGPT vs ...</button>
+      <label class="compare-select" id="compare-picker-wrap">
+        <select class="chip" id="compare-model">
+          <option value="flux3_klein">FLUX 3 Image Klein</option>
+          <option value="krea2_turbo">Krea 2 Turbo</option>
+          <option value="z_image_turbo">Z-Image-Turbo</option>
+          <option value="qwen">Qwen-Image 2511/2512</option>
+          <option value="kandinsky5">Kandinsky 5.0 Lite</option>
+        </select>
+      </label>
+    </div>
+  </div>
+  <div class="wrap" style="margin-top:10px" id="model-toggles-wrap">
+    <div class="btn-group" id="model-toggles"></div>
+  </div>
+</div>
+
+<section id="gallery">
+  <div class="wrap" id="cases-root"></div>
+</section>
+
+<section id="verdict">
+  <div class="wrap">
+    <h2>Практический вывод: какую связку ставить в продакшен</h2>
+    <p class="section-note">
+      Выбирать одну модель под всё не нужно. Двухмодельный локальный роутер (делящий один текстовый энкодер <code>Qwen3-VL-4B</code> на диске) + узкий облачный фоллбек закрывает 100% задач и снимает ~80% нагрузки с ChatGPT.
+    </p>
+    <div class="cards-3">
+      <div class="info-card" style="border-color: rgba(76,195,138,0.35)">
+        <h3>1. FLUX 3 Image Klein (~65–70% задач)</h3>
+        <ul>
+          <li><strong>Историческая гуашь и арт-сцены</strong> — 7.7 с, качество уровня ChatGPT.</li>
+          <li><strong>Инженерные 3D-разрезы</strong> — 7.7 с, цельная геометрия агрегатов.</li>
+          <li><strong>Все обложки RU / DE / EN</strong> с референсами и персонажами — 13–21 с, 0 опечаток.</li>
+          <li><strong>Ключевые кадры Shorts (true-cut)</strong> с сохранением каста — 19–26 с.</li>
+        </ul>
+      </div>
+      <div class="info-card" style="border-color: rgba(229,181,93,0.35)">
+        <h3>2. Krea 2 Turbo (~15% задач)</h3>
+        <ul>
+          <li><strong>Документальный фотореализм</strong> — 24.2 с, живая 35-мм оптика, обошла ChatGPT на T06.</li>
+          <li><strong>Свободные T2I-обложки и постеры</strong> — чистая кириллица и сильная композиция без референсов.</li>
+          <li><em>Запасной Apache-2.0 вариант:</em> <strong>Z-Image-Turbo</strong> (10 с) — если нужен полностью открытый лицензионный стек без потолка выручки.</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>3. ChatGPT / OpenAI (~15–20% задач)</h3>
+        <ul>
+          <li><strong>Жёсткие locked-chain микро-правки</strong> (SSIM ≥ 0.80), где фон обязан остаться пиксель-в-пиксель неподвижным (кейс T02).</li>
+          <li><strong>Сюрреалистичные 3-рефовые сцены</strong> со сложной локальной физикой (кейс T03).</li>
+          <li><strong>Авто-фоллбек</strong> при падении SSIM ниже порога или замечаниях автоматического QC.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="case-card" style="margin-top: 24px;">
+      <h3 style="margin-top:0">Экономика на реальном недельном объёме (728 картинок / неделя)</h3>
+      <p style="color:var(--ink-muted); margin-bottom:0">
+        В реальном недельном цикле сети каналов 728 уникальных задач (1 035 генераций с ретраями) раньше съедали <strong>~85.9 агенто-часов</strong> и <strong>~15.1 календарных часов</strong> в облаке (~52.5 с/картинку при параллелизме 5.7×). Перенос 80–85% задач на связку <strong>FLUX 3 Image Klein + Krea 2 Turbo</strong> на одной локальной RTX 4090 сокращает облачную нагрузку до <strong>~13–17 часов/неделю</strong>, календарное время рендера — до <strong>~3–4 часов</strong>, а прямую стоимость генерации — до <strong>$0</strong> (только розетка).
+      </p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    Подготовлено 8 декабря 2026 · Железо: NVIDIA RTX 4090 (24 ГБ VRAM), Diffusers 0.44 dev, PyTorch cu128, TorchAO FP8 · Все локальные тесты выполнены на одном фиксированном seed=42 без ручного отбора дублей. Клик по любой картинке открывает полный размер и переключение стрелками ← / → между моделями.
+  </div>
+</footer>
+
+<!-- Full-Res Lightbox -->
+<div class="lightbox" id="lightbox" aria-hidden="true">
+  <div class="lb-bar">
+    <div class="lb-title" id="lb-title"></div>
+    <div class="lb-controls">
+      <button class="lb-btn" id="lb-prev">← Предыдущая</button>
+      <button class="lb-btn" id="lb-next">Следующая →</button>
+      <button class="lb-btn" id="lb-close">✕ Закрыть (Esc)</button>
+    </div>
+  </div>
+  <div class="lb-stage" id="lb-stage">
+    <img id="lb-img" alt="" />
+  </div>
+  <div class="lb-strip" id="lb-strip"></div>
+</div>
+
+<script>
+const DATA = {"models": [{"key": "chatgpt", "name": "ChatGPT / OpenAI", "short": "ChatGPT", "badge": "Облачный эталон", "params": "Cloud", "license": "Подписка / API", "vram": "Cloud", "speed_summary": "~52.5 с (поток) / 285 с (1 джоб)", "t2i_edit": "T2I + Multi-Ref Edit", "color": "#9aa4b2"}, {"key": "flux3_klein", "name": "FLUX 3 Image Klein", "short": "FLUX 3 Klein", "badge": "🏆 Главный прорыв", "params": "5.6B BF16 · 16 шагов", "license": "FLUX Kommunity (< $5M/год)", "vram": "12.9 ГБ", "speed_summary": "7.6–7.7 с (T2I) · 13–27 с (Edit)", "t2i_edit": "T2I + до 10 референсов", "color": "#4cc38a"}, {"key": "krea2_turbo", "name": "Krea 2 Turbo", "short": "Krea 2 Turbo", "badge": "🔥 #1 Фотореал + RU", "params": "12.8B FP8 · 8 шагов", "license": "Krea 2 Community (< $1M/год)", "vram": "13.5 ГБ", "speed_summary": "24.2 с (T2I-only)", "t2i_edit": "Только T2I", "color": "#e5b55d"}, {"key": "z_image_turbo", "name": "Z-Image-Turbo", "short": "Z-Image Turbo", "badge": "⚡ Быстрый Apache 2.0", "params": "6B BF16 · 8 шагов", "license": "Apache 2.0", "vram": "12.1 ГБ", "speed_summary": "9.2–14.3 с (T2I)", "t2i_edit": "T2I (слабый I2I)", "color": "#60a5fa"}, {"key": "qwen", "name": "Qwen-Image 2511 / 2512", "short": "Qwen-Image", "badge": "Пиксельный лок фона", "params": "20B FP8 + Lightning LoRA 8ш", "license": "Apache 2.0", "vram": "10.9–12.3 ГБ", "speed_summary": "23–28 с (T2I) · 34–62 с (Edit)", "t2i_edit": "T2I + Multi-Ref Edit", "color": "#a78bfa"}, {"key": "kandinsky5", "name": "Kandinsky 5.0 Lite", "short": "Kandinsky 5.0", "badge": "MIT · Кириллица", "params": "6B BF16 · 28 шагов", "license": "MIT", "vram": "14.8 ГБ", "speed_summary": "32–54 с", "t2i_edit": "T2I + 1-Ref I2I", "color": "#f472b6"}], "cases": [{"case_id": "T01_cc_master_edit", "num": "T01", "category": "edit", "cat_label": "Правка мастер-сета · 2 персонажа", "title_ru": "Ситком-сцена: вставить двух героев с листа каста в пустую спальню", "goal_ru": "Сохранить пустую комнату, ракурс, свет и планировку (Ref 1), добавить двух 2D-персонажей строго с листа каста (Ref 2): девушка впереди под одеялом зажимает уши подушкой, парень сзади храпит, на будильнике ровно «3:07».", "verdict_ru": "ChatGPT остаётся эталоном по постановке позы (Майя под одеялом и реально зажимает оба уха подушкой). Среди локальных прорыв у FLUX 3 Klein (21.6 с): идеальное попадание в лица/одежду обоих героев, точный интерьер и чёткие цифры «3:07», но Майя лежит поверх одеяла и не закрывает уши. Qwen-Edit лучше всех удержал пиксельный SSIM комнаты (0.61), но поплыл в позе и свечении часов.", "prompt": "Edit Image 1 (the empty bedroom master set). Strictly keep the exact camera angle, bed, headboard, nightstand, window, moonlight, and room layout of Image 1 unchanged. Add the two 2D cartoon characters from Image 2 in the exact same hand-drawn 2D cartoon style with crisp outlines: in the foreground under the striped duvet, Maya (auburn high bun, mustard-ochre cardigan over white top) lies on her side facing the camera, eyes wide open and exhausted, pressing a white pillow tightly over both ears with both hands. Behind her, Dan (messy dark-brown hair, light stubble, heather-grey hoodie) lies on his back on the far pillow with his mouth wide open mid-snore, duvet up to his chest. On the nightstand, the chunky alarm clock glows with soft-green digits reading exactly '3:07'. No other text.", "aspect": "portrait", "refs": [{"label": "Ref 1", "src": "img/T01_cc_master_edit_ref1.webp"}, {"label": "Ref 2", "src": "img/T01_cc_master_edit_ref2.webp"}], "results": {"chatgpt": {"src": "img/T01_cc_master_edit_chatgpt.webp", "time_s": null, "vram_gb": null, "ssim": 0.59, "tag": "эталон", "tag_kind": "best"}, "flux3_klein": {"src": "img/T01_cc_master_edit_flux3_klein.webp", "time_s": 21.59, "vram_gb": 12.87, "ssim": 0.53, "tag": "лучший каст, поверх одеяла", "tag_kind": "good"}, "krea2_turbo": null, "z_image_turbo": {"src": "img/T01_cc_master_edit_z_image_turbo.webp", "time_s": 29.41, "vram_gb": 12.23, "ssim": 0.56, "tag": "ломает стиль/каст", "tag_kind": "bad"}, "qwen": {"src": "img/T01_cc_master_edit_qwen.webp", "time_s": 53.18, "vram_gb": 11.76, "ssim": 0.61, "tag": "лучший SSIM, поза слабее", "tag_kind": "warn"}, "kandinsky5": {"src": "img/T01_cc_master_edit_kandinsky5.webp", "time_s": 33.7, "vram_gb": 14.81, "ssim": 0.44, "tag": "не видит лист каста", "tag_kind": "bad"}}}, {"case_id": "T02_boris_master_edit", "num": "T02", "category": "edit", "cat_label": "Микро-правка позы · жёсткий фон", "title_ru": "Изменить только позу и эмоцию персонажа, заморозив всю комнату", "goal_ru": "Оставить гостиную, ёлку, заборчик, верёвку, вазу и самого героя на месте (Ref 1 + Ref 2), изменить только его позу — победный тост кружкой кофе с закрытыми глазами в сторону ёлки.", "verdict_ru": "Показательный тест на «пиксельный замок». ChatGPT оставил Папу строго в дверном проёме (SSIM 0.99 — фон не шелохнулся). FLUX 3 Klein (18.9 с) идеально попал в персонажа, кружку, эмоцию, ёлку и все детали комнаты, но чуть отдалил камеру и вывел Папу к дивану (SSIM 0.49). Вывод: для жёстких locked-chain склеек ChatGPT пока незаменим, для true-cut кадров FLUX 3 уже готов.", "prompt": "Local edit of Image 1. Keep the exact same camera, living room, morning light, Christmas tree, baubles, little white picket fence, rope, empty tree tip, and Dad's character design from Image 1 and Image 2 completely identical. Change only Dad's pose and expression: Dad raises his coffee mug up in a small triumphant toast toward the Christmas tree, chin lifted, eyes happily closed in a proud smug smile. No cat in frame. No text.", "aspect": "portrait", "refs": [{"label": "Ref 1", "src": "img/T02_boris_master_edit_ref1.webp"}, {"label": "Ref 2", "src": "img/T02_boris_master_edit_ref2.webp"}], "results": {"chatgpt": {"src": "img/T02_boris_master_edit_chatgpt.webp", "time_s": null, "vram_gb": null, "ssim": 0.987, "tag": "эталон · SSIM 0.99", "tag_kind": "best"}, "flux3_klein": {"src": "img/T02_boris_master_edit_flux3_klein.webp", "time_s": 18.9, "vram_gb": 12.87, "ssim": 0.49, "tag": "идеальный каст, сдвиг зума", "tag_kind": "warn"}, "krea2_turbo": null, "z_image_turbo": {"src": "img/T02_boris_master_edit_z_image_turbo.webp", "time_s": 12.47, "vram_gb": 12.22, "ssim": 0.43, "tag": "сломал фон и лицо", "tag_kind": "bad"}, "qwen": {"src": "img/T02_boris_master_edit_qwen.webp", "time_s": 46.64, "vram_gb": 11.76, "ssim": 0.67, "tag": "SSIM 0.67, исчезли усы", "tag_kind": "warn"}, "kandinsky5": {"src": "img/T02_boris_master_edit_kandinsky5.webp", "time_s": 32.9, "vram_gb": 14.81, "ssim": 0.45, "tag": "удержал дверной проём", "tag_kind": "warn"}}}, {"case_id": "T03_small_laws_gouache", "num": "T03", "category": "edit", "cat_label": "3 референса · гуашь + 2 героя + физика", "title_ru": "Самый сложный тест: 3 рефа, книжная гуашь и сюрреалистичный фонарь", "goal_ru": "Сохранить улицу и бумажную фактуру гуаши (Ref 1 + Ref 3), добавить двух героев в книжном масштабе (Ref 2): сосед спокойно читает газету на лавке, а девушка распускает за оранжевую нитку нижнюю половину уличного фонаря.", "verdict_ru": "ChatGPT — единственный, кто безупречно собрал сюрреалистичную физику распущенного фонаря. Но посмотрите на рывок FLUX 3 Klein (26.6 с, SSIM 0.69 — лучший среди локальных!): 100% книжная гуашь и оба персонажа точнейшим образом с листа каста без единого клона (Qwen-Edit клонировал героиню!). Честный баг FLUX 3: вместо фонаря модель подтянула оранжевый зонтик из рефа каста и подвесила вязаную бахрому на него.", "prompt": "Local edit of Image 1 (the warm gouache storybook street corner). Keep the exact camera angle, shop, terracotta awning, roller shutter, clock, green wooden bench, and cobblestones of Image 1 in place, strictly preserving the hand-painted matte gouache paper-grain texture of Image 1 and Image 3. Changes: (1) the lower half of the street lamp on the left has unravelled like knitted yarn so the top half of the lamp hangs in mid-air with a frayed knitted fringe and a pile of burnt-orange yarn below; (2) add the young woman Iva from Image 2 (dark-navy tousled hair, muted-teal flared coat, burnt-orange collar, small tan satchel) standing full body at small storybook scale to the right of the lamp, facing left and pulling a single burnt-orange thread coming from the lamp's fringe; (3) add the older Neighbor from Image 2 (bald crown, round wire glasses, white moustache, ochre scarf, sage coat) sitting calmly on the left half of the green bench reading a blank newspaper. No text or letters.", "aspect": "portrait", "refs": [{"label": "Ref 1", "src": "img/T03_small_laws_gouache_ref1.webp"}, {"label": "Ref 2", "src": "img/T03_small_laws_gouache_ref2.webp"}, {"label": "Ref 3", "src": "img/T03_small_laws_gouache_ref3.webp"}], "results": {"chatgpt": {"src": "img/T03_small_laws_gouache_chatgpt.webp", "time_s": null, "vram_gb": null, "ssim": 0.854, "tag": "эталон · физика фонаря", "tag_kind": "best"}, "flux3_klein": {"src": "img/T03_small_laws_gouache_flux3_klein.webp", "time_s": 26.6, "vram_gb": 12.88, "ssim": 0.69, "tag": "лучший каст/стиль, но зонтик", "tag_kind": "warn"}, "krea2_turbo": null, "z_image_turbo": {"src": "img/T03_small_laws_gouache_z_image_turbo.webp", "time_s": 10.69, "vram_gb": 12.23, "ssim": 0.4, "tag": "разрушил сцену", "tag_kind": "bad"}, "qwen": {"src": "img/T03_small_laws_gouache_qwen.webp", "time_s": 61.75, "vram_gb": 12.29, "ssim": 0.68, "tag": "клонировал героиню", "tag_kind": "bad"}, "kandinsky5": {"src": "img/T03_small_laws_gouache_kandinsky5.webp", "time_s": 33.5, "vram_gb": 14.81, "ssim": 0.45, "tag": "потерял героев", "tag_kind": "bad"}}}, {"case_id": "T04_weirdly_normal_sam", "num": "T04", "category": "edit", "cat_label": "Правка мастер-сета · анатомия + эффект", "title_ru": "Открыть морозилку, пустить пар и нарисовать мурашки на руке героя", "goal_ru": "Взять пустую кухню (Ref 1) и героя Сэма (Ref 2): открыть верхнюю дверцу морозилки, выпустить холодный пар на голое предплечье Сэма, чётко нарисовать мурашки, вставшие волоски и удивлённое лицо.", "verdict_ru": "Главный локальный триумф в правках! FLUX 3 Klein (20.8 с, SSIM 0.70) выдал кадр уровня продакшена: идеальный Сэм, точная кухня, открытая дверца, пар, чёткие мурашки и вставшие волоски на руке, 5 пальцев, ноль артефактов. ChatGPT чуть выигрывает лишь тем, что распахнул морозилку шире и показал иней с контейнерами внутри. Qwen-Edit «вывернул» дверцу и залил пол водой.", "prompt": "Local edit of Image 1 (the bright modern 2D cartoon kitchen master set). Keep the camera, fridge body, countertop, tiles, and window of Image 1 unchanged. Swing the top freezer door open to the left so thick white cartoon cold mist spills out and rolls down over Sam's bare right forearm. Add Sam from Image 2 (tousled brown hair with one front curl, bold eyes, solid muted-teal short-sleeve T-shirt, dark joggers, simple sneakers) standing in front of the fridge in three-quarter view facing left, frozen mid-reach, looking down at his own bare forearm in wide-eyed surprise at clearly drawn tiny raised goosebumps and standing arm hairs. Mouth in a small surprised 'o'. Clean 2D cartoon illustration matching Image 1 and Image 2. No text.", "aspect": "portrait", "refs": [{"label": "Ref 1", "src": "img/T04_weirdly_normal_sam_ref1.webp"}, {"label": "Ref 2", "src": "img/T04_weirdly_normal_sam_ref2.webp"}], "results": {"chatgpt": {"src": "img/T04_weirdly_normal_sam_chatgpt.webp", "time_s": null, "vram_gb": null, "ssim": 0.756, "tag": "эталон · детали внутри", "tag_kind": "best"}, "flux3_klein": {"src": "img/T04_weirdly_normal_sam_flux3_klein.webp", "time_s": 20.8, "vram_gb": 12.87, "ssim": 0.7, "tag": "🏆 9.5/10 · готов в прод", "tag_kind": "win"}, "krea2_turbo": null, "z_image_turbo": {"src": "img/T04_weirdly_normal_sam_z_image_turbo.webp", "time_s": 10.21, "vram_gb": 12.22, "ssim": 0.56, "tag": "сломал сцену", "tag_kind": "bad"}, "qwen": {"src": "img/T04_weirdly_normal_sam_qwen.webp", "time_s": 46.45, "vram_gb": 11.76, "ssim": 0.67, "tag": "сломал дверцу и пар", "tag_kind": "bad"}, "kandinsky5": {"src": "img/T04_weirdly_normal_sam_kandinsky5.webp", "time_s": 32.33, "vram_gb": 14.81, "ssim": 0.39, "tag": "чужой персонаж", "tag_kind": "bad"}}}, {"case_id": "T05_eal_historical", "num": "T05", "category": "t2i", "cat_label": "T2I · Историческая иллюстрация (гуашь)", "title_ru": "Казахский гонец XVIII века в степи на рассвете (атласная гуашь)", "goal_ru": "Широкая 16:9 документальная иллюстрация гуашью по тёплой бумаге: всадник в стёганом чапане и малахае скачет вправо к рассвету, в поднятой левой руке свиток с красной сургучной печатью, позади две юрты.", "verdict_ru": "FLUX 3 Klein за 7.7 секунды выдал работу музейного уровня — вровень с ChatGPT (иногда даже богаче по фактуре бумаги, точная поза, рука, печать, 2 юрты). Krea 2 Turbo (26.6 с) тоже очень приятная, но перепутала руку и потеряла сургучную печать. Z-Image-Turbo (14.3 с) — достойный запасной вариант под Apache 2.0.", "prompt": "Wide 16:9 historical documentary gouache painting over warm paper grain, editorial atlas-illustration style (not photorealistic, no 3D render look, no fantasy glow). Low three-quarter side view of a lone 18th-century Kazakh messenger on horseback racing across the open feather-grass steppe at dawn, moving toward screen right. The horse is in full gallop with two hooves off the ground; the rider wears a long quilted shapan robe belted with a cloth sash, fur-trimmed malakhai hat with ear flaps, and leather boots; his raised left hand grips a rolled paper decree tied with a cord and dangling red wax seal. Flat endless steppe to the horizon, low dawn sun at right casting long shadows left, two distant white-grey felt yurts far behind at left, faint hoof dust, calm pale sky in the upper third. Restrained palette of steppe ochre, mineral indigo, ink brown, and muted turquoise. Clean edge-to-edge painting, zero text, zero letters, zero watermarks.", "aspect": "landscape", "refs": [], "results": {"chatgpt": {"src": "img/T05_eal_historical_chatgpt.webp", "time_s": null, "vram_gb": null, "ssim": null, "tag": "эталон", "tag_kind": "good"}, "flux3_klein": {"src": "img/T05_eal_historical_flux3_klein.webp", "time_s": 7.7, "vram_gb": 12.87, "ssim": null, "tag": "🏆 10/10 за 7.7 с!", "tag_kind": "win"}, "krea2_turbo": {"src": "img/T05_eal_historical_krea2_turbo.webp", "time_s": 26.64, "vram_gb": 13.5, "ssim": null, "tag": "чисто, но без печати", "tag_kind": "good"}, "z_image_turbo": {"src": "img/T05_eal_historical_z_image_turbo.webp", "time_s": 14.28, "vram_gb": 12.06, "ssim": null, "tag": "хорошо · 14.3 с", "tag_kind": "good"}, "qwen": {"src": "img/T05_eal_historical_qwen.webp", "time_s": 27.78, "vram_gb": 10.87, "ssim": null, "tag": "чуть темнее/пластик", "tag_kind": "warn"}, "kandinsky5": {"src": "img/T05_eal_historical_kandinsky5.webp", "time_s": 35.57, "vram_gb": 14.81, "ssim": null, "tag": "странный свиток", "tag_kind": "warn"}}}, {"case_id": "T06_two_photoreal", "num": "T06", "category": "t2i", "cat_label": "T2I · Кинематографичный фотореализм", "title_ru": "Американский седан 1970-х на пустынном хайвее (35 мм плёнка)", "goal_ru": "Натуральный документальный кадр 35 мм в закатном свете: реставрированный американский двухдверный седан 1970-х мчится по многополосному хайвею, впереди вторая машина, пустые номера, без эмблем и текста.", "verdict_ru": "Абсолютная победа Krea 2 Turbo (24.2 с) — она обошла даже ChatGPT! Единственная из всех 6 моделей, которая посадила живых водителей в обе машины, дала честный двухдверный силуэт 70-х, живое плёночное зерно и естественный motion blur без «AI-глянца» (мелкий минус — крошечная надпись на решётке). На втором месте среди локальных — Z-Image-Turbo (10.6 с).", "prompt": "Cinematic 16:9 documentary photograph shot on a 35mm lens in natural late-afternoon sunlight, realistic colors and sharp optical depth of field (not archival sepia, no film scratches, no borders). Low three-quarter tracking shot of a restored mid-1970s American full-size two-door sedan (long flat hood, vinyl roof, wide chrome bumpers, rectangular headlamps, muted metallic beige-gold paint) cruising down a wide straight multi-lane American interstate highway through open western desert-and-grassland country. A second 1970s sedan cruises far ahead down the road. Blank license plates, zero brand emblems, zero road signs with text, zero letters.", "aspect": "landscape", "refs": [], "results": {"chatgpt": {"src": "img/T06_two_photoreal_chatgpt.webp", "time_s": null, "vram_gb": null, "ssim": null, "tag": "чисто, но без водителя", "tag_kind": "good"}, "flux3_klein": {"src": "img/T06_two_photoreal_flux3_klein.webp", "time_s": 7.62, "vram_gb": 12.86, "ssim": null, "tag": "быстро 7.6 с, без водителя", "tag_kind": "good"}, "krea2_turbo": {"src": "img/T06_two_photoreal_krea2_turbo.webp", "time_s": 24.21, "vram_gb": 13.5, "ssim": null, "tag": "🔥 лучше ChatGPT!", "tag_kind": "win"}, "z_image_turbo": {"src": "img/T06_two_photoreal_z_image_turbo.webp", "time_s": 10.64, "vram_gb": 12.05, "ssim": null, "tag": "#2 фотореал · 10.6 с", "tag_kind": "good"}, "qwen": {"src": "img/T06_two_photoreal_qwen.webp", "time_s": 23.22, "vram_gb": 10.87, "ssim": null, "tag": "слегка глянцево", "tag_kind": "warn"}, "kandinsky5": {"src": "img/T06_two_photoreal_kandinsky5.webp", "time_s": 53.93, "vram_gb": 14.8, "ssim": null, "tag": "дорога и геометрия слабее", "tag_kind": "warn"}}}, {"case_id": "T07_two_3d_cutaway", "num": "T07", "category": "t2i", "cat_label": "T2I · Инженерный 3D-разрез (Animagraffs)", "title_ru": "3D-разрез двигателя V8 и 3-ступенчатой АКПП на тёмном фоне #0D1119", "goal_ru": "Гипердетализированный инженерный 3D-рендер в разрезе на ровном тёмно-графитовом фоне #0D1119: слева V8 (поршни, шатуны, коленвал, карбюратор), справа пристыкованная АКПП (гидротрансформатор, планетарные передачи). Ноль текста и стрелок.", "verdict_ru": "Лучший локальный результат — FLUX 3 Klein за 7.7 секунды: чистая инженерная геометрия, цельный стык V8 + АКПП, убедительные PBR-материалы (фон чуть светлее #0D1119, правится промптом или грейдом). Qwen-Image-2512 (23.7 с) — уверенное #2 с точным тёмным фоном. А вот Krea 2 Turbo (24.2 с) здесь провалила анатомию техники: два поршня торчат снаружи слева от блока!", "prompt": "Animagraffs and Real Engineering style hyper-detailed 3D mechanical cutaway studio render floating cleanly on a uniform deep charcoal-slate #0D1119 studio background with generous empty dark margins. Three-quarter side view horizontal assembly: on the left, a 1970s American big-block V8 engine cut open to reveal two cylinder banks with polished pistons, connecting rods, crankshaft, exhaust manifolds, four-barrel carburetor, and round air cleaner on top; bolted directly to the right, a long three-speed automatic transmission cut open to expose the round torque converter inside the bell housing, planetary gearsets, and tail shaft. Machined steel, brushed aluminum, and copper PBR materials with crisp cool-blue and warm-amber studio rim lighting. Zero text, zero arrows, zero labels, zero numbers.", "aspect": "landscape", "refs": [], "results": {"chatgpt": {"src": "img/T07_two_3d_cutaway_chatgpt.webp", "time_s": null, "vram_gb": null, "ssim": null, "tag": "эталон · свет и масло", "tag_kind": "best"}, "flux3_klein": {"src": "img/T07_two_3d_cutaway_flux3_klein.webp", "time_s": 7.7, "vram_gb": 12.87, "ssim": null, "tag": "🏆 лучший локальный · 7.7 с", "tag_kind": "win"}, "krea2_turbo": {"src": "img/T07_two_3d_cutaway_krea2_turbo.webp", "time_s": 24.19, "vram_gb": 13.5, "ssim": null, "tag": "брак: поршни снаружи", "tag_kind": "bad"}, "z_image_turbo": {"src": "img/T07_two_3d_cutaway_z_image_turbo.webp", "time_s": 9.54, "vram_gb": 12.06, "ssim": null, "tag": "разорвал КПП и блок", "tag_kind": "warn"}, "qwen": {"src": "img/T07_two_3d_cutaway_qwen.webp", "time_s": 23.68, "vram_gb": 10.87, "ssim": null, "tag": "#2 · точный #0D1119", "tag_kind": "good"}, "kandinsky5": {"src": "img/T07_two_3d_cutaway_kandinsky5.webp", "time_s": 41.89, "vram_gb": 14.8, "ssim": null, "tag": "разорвал агрегаты", "tag_kind": "warn"}}}, {"case_id": "T08_cover_ru_cyrillic", "num": "T08", "category": "cover", "cat_label": "Обложка 16:9 · Русская кириллица + флаг", "title_ru": "YouTube-обложка на русском: «СТЕПЬ → СТРАНА. КАК?»", "goal_ru": "Диагональный сплит: слева всадник из Ref 1, справа бирюзово-золотой Казахстан с солнцем флага из Ref 2, золотая стрелка и сверхчитаемый русский заголовок без единой опечатки: «СТЕПЬ → СТРАНА.» / «КАК?».", "verdict_ru": "Главная неожиданность всего теста: обе новые модели написали 100% идеальную русскую кириллицу без единой опечатки! FLUX 3 Klein (18.2 с) идеально соединил текст, точного всадника из рефа и точный орёл+солнце флага. Krea 2 Turbo (24.2 с) вообще БЕЗ референсов сгенерировала идеальный текст + фактурную карту Казахстана с флагом внутри — композиционно даже живее, чем плоская вклейка флага у ChatGPT! Z-Image («СТЕПЪ» + дубль слова) и Qwen («СР'ИЛЫ») кириллицу не потянули.", "prompt": "Bold 16:9 YouTube documentary thumbnail in flat painterly editorial atlas illustration style on a dark navy background, split diagonally into two halves. Left half: warm ochre steppe with the galloping 18th-century Kazakh rider from Image 1 facing right. Right half: bright turquoise-and-gold silhouette of modern Kazakhstan inspired by the Kazakhstan flag colors and golden sun in Image 2, connected by a bold golden arrow from left to right. In the upper-left/top area, massive ultra-legible heavy cream-white sans-serif Russian Cyrillic headline on two lines: 'СТЕПЬ → СТРАНА.' on line 1 and 'КАК?' in bright gold-turquoise accent on line 2. High contrast, crisp Russian spelling, clean lower-right corner, no other text.", "aspect": "landscape", "refs": [{"label": "Ref 1", "src": "img/T08_cover_ru_cyrillic_ref1.webp"}, {"label": "Ref 2", "src": "img/T08_cover_ru_cyrillic_ref2.webp"}], "results": {"chatgpt": {"src": "img/T08_cover_ru_cyrillic_chatgpt.webp", "time_s": null, "vram_gb": null, "ssim": null, "tag": "чисто, но плоская вклейка", "tag_kind": "good"}, "flux3_klein": {"src": "img/T08_cover_ru_cyrillic_flux3_klein.webp", "time_s": 18.15, "vram_gb": 12.87, "ssim": null, "tag": "🏆 10/10 с рефами · 18.2 с", "tag_kind": "win"}, "krea2_turbo": {"src": "img/T08_cover_ru_cyrillic_krea2_turbo.webp", "time_s": 24.15, "vram_gb": 13.5, "ssim": null, "tag": "🔥 10/10 чистый T2I!", "tag_kind": "win"}, "z_image_turbo": {"src": "img/T08_cover_ru_cyrillic_z_image_turbo.webp", "time_s": 9.24, "vram_gb": 12.06, "ssim": null, "tag": "опечатка «СТЕПЪ»", "tag_kind": "bad"}, "qwen": {"src": "img/T08_cover_ru_cyrillic_qwen.webp", "time_s": 46.78, "vram_gb": 11.77, "ssim": null, "tag": "брак «СР'ИЛЫ»", "tag_kind": "bad"}, "kandinsky5": {"src": "img/T08_cover_ru_cyrillic_kandinsky5.webp", "time_s": 42.34, "vram_gb": 14.8, "ssim": null, "tag": "чистая кириллица, проще", "tag_kind": "good"}}}, {"case_id": "T09_cover_de_umlaut", "num": "T09", "category": "cover", "cat_label": "Обложка 9:16 · Немецкий умлаут Ü + дата", "title_ru": "Вертикальная обложка Shorts на немецком: «SCHIFFE ÜBER LAND · 1453»", "goal_ru": "Обложка Shorts в стиле гуаши на основе кадра из ролика (Ref 1): османский корабль тянут по каткам через холм, на фоне Золотой Рог и стены Константинополя. Точный немецкий умлаут Ü и подзаголовок «OSMANISCHES REICH · 1453».", "verdict_ru": "Сразу три локальные модели выдали обложки уровня публикации без единой опечатки! FLUX 3 Klein (12.9 с) точно перенёс сцену из референса (Святая София, Галатская башня, корабль) и выдал идеальную типографику — не хуже, а динамичнее ChatGPT. Krea 2 Turbo (24.2 с) и Z-Image-Turbo (9.3 с) также выдали безупречный немецкий текст и мощный арт как чистый T2I.", "prompt": "Complete 9:16 vertical YouTube Shorts historical documentary cover painting based on Image 1 in warm matte editorial gouache style. Dramatic scene of a wooden Ottoman warship hull with raised sail being hauled overland on greased timber rollers by teams of men pulling thick ropes across a steep hill, with stone Byzantine city walls and the Golden Horn harbor visible behind. In the upper third (well inside the safe center zone), bold ultra-legible heavy uppercase cream-white serif/sans headline with dark outline: 'SCHIFFE ÜBER LAND' (with exact German umlaut Ü), and clean smaller sub-line directly below: 'OSMANISCHES REICH · 1453'. No flags, no badges, no other text.", "aspect": "portrait", "refs": [{"label": "Ref 1", "src": "img/T09_cover_de_umlaut_ref1.webp"}], "results": {"chatgpt": {"src": "img/T09_cover_de_umlaut_chatgpt.webp", "time_s": null, "vram_gb": null, "ssim": null, "tag": "эталон", "tag_kind": "good"}, "flux3_klein": {"src": "img/T09_cover_de_umlaut_flux3_klein.webp", "time_s": 12.92, "vram_gb": 12.87, "ssim": null, "tag": "🏆 10/10 с рефом · 12.9 с", "tag_kind": "win"}, "krea2_turbo": {"src": "img/T09_cover_de_umlaut_krea2_turbo.webp", "time_s": 24.2, "vram_gb": 13.5, "ssim": null, "tag": "9.5/10 · мощный арт", "tag_kind": "win"}, "z_image_turbo": {"src": "img/T09_cover_de_umlaut_z_image_turbo.webp", "time_s": 9.3, "vram_gb": 12.06, "ssim": null, "tag": "10/10 T2I · 9.3 с!", "tag_kind": "win"}, "qwen": {"src": "img/T09_cover_de_umlaut_qwen.webp", "time_s": 33.91, "vram_gb": 11.26, "ssim": null, "tag": "чисто, но 33.9 с", "tag_kind": "good"}, "kandinsky5": {"src": "img/T09_cover_de_umlaut_kandinsky5.webp", "time_s": 34.02, "vram_gb": 14.8, "ssim": null, "tag": "опечатка «SCHIFIFE»", "tag_kind": "bad"}}}, {"case_id": "T10_cover_en_char", "num": "T10", "category": "cover", "cat_label": "Обложка 9:16 · Английский + 2 персонажа", "title_ru": "Обложка Shorts с узнаваемым героем и котом: «FUR MODE»", "goal_ru": "Собрать обложку из двух референсов: распушившийся рыжий кот из кадра (Ref 1) и Сэм с листа каста (Ref 2), держащий руку в мурашках, морозный пар сзади и массивная надпись «FUR / MODE».", "verdict_ru": "Безоговорочная победа FLUX 3 Klein (20.8 с): точный Сэм, точный напыщенный рыжий кот из кадра, чёткие мурашки и волоски на руке, идеальный леттеринг «FUR MODE» — на 100% взаимозаменяемо с ChatGPT. Krea 2 и Z-Image отлично написали текст, но поскольку не умеют брать референсы, придумали «чужого» парня и потеряли мурашки.", "prompt": "Vibrant 9:16 vertical YouTube Shorts cover in clean 2D cartoon illustration style matching Image 1 and Image 2. Sam from Image 2 (tousled brown hair with front curl, muted-teal T-shirt) holds up his bare forearm covered in comical visible goosebumps right next to the hilariously puffed-up giant round fluffy ginger cat from Image 1, both staring at each other in deadpan shock. Cool frosty blue-white freezer mist glows behind them for bold contrast against the warm orange fur. In the upper-middle safe zone, massive ultra-bold uppercase warm-white cartoon display lettering with thick dark-espresso outline on two lines: 'FUR' on line 1, 'MODE' on line 2. No other words, no arrows, no logos.", "aspect": "portrait", "refs": [{"label": "Ref 1", "src": "img/T10_cover_en_char_ref1.webp"}, {"label": "Ref 2", "src": "img/T10_cover_en_char_ref2.webp"}], "results": {"chatgpt": {"src": "img/T10_cover_en_char_chatgpt.webp", "time_s": null, "vram_gb": null, "ssim": null, "tag": "эталон", "tag_kind": "best"}, "flux3_klein": {"src": "img/T10_cover_en_char_flux3_klein.webp", "time_s": 20.8, "vram_gb": 12.87, "ssim": null, "tag": "🏆 10/10 · каст + текст", "tag_kind": "win"}, "krea2_turbo": {"src": "img/T10_cover_en_char_krea2_turbo.webp", "time_s": 24.18, "vram_gb": 13.5, "ssim": null, "tag": "текст 10/10, но без каста", "tag_kind": "warn"}, "z_image_turbo": {"src": "img/T10_cover_en_char_z_image_turbo.webp", "time_s": 10.2, "vram_gb": 12.06, "ssim": null, "tag": "текст 10/10, но без каста", "tag_kind": "warn"}, "qwen": {"src": "img/T10_cover_en_char_qwen.webp", "time_s": 46.34, "vram_gb": 11.77, "ssim": null, "tag": "перекосило руку/кадр", "tag_kind": "warn"}, "kandinsky5": {"src": "img/T10_cover_en_char_kandinsky5.webp", "time_s": 33.6, "vram_gb": 14.8, "ssim": null, "tag": "чужой стиль/герой", "tag_kind": "bad"}}}]};
+const MODEL_BY_KEY = Object.fromEntries(DATA.models.map(m => [m.key, m]));
+
+let state = {
+  category: "all",
+  mode: "grid", // "grid" | "compare"
+  compareKey: "flux3_klein",
+  visibleModels: new Set(DATA.models.map(m => m.key)),
+  lbItems: [],
+  lbIndex: 0,
+};
+
+function renderModelToggles() {
+  const wrap = document.getElementById("model-toggles");
+  wrap.innerHTML = "";
+  DATA.models.forEach(m => {
+    const btn = document.createElement("button");
+    btn.className = "chip model-chip" + (state.visibleModels.has(m.key) ? " active" : "");
+    btn.innerHTML = `<span class="dot" style="background:${m.color};display:inline-block;margin-right:6px"></span>${m.short}`;
+    btn.onclick = () => {
+      if (state.visibleModels.has(m.key) && state.visibleModels.size > 1) {
+        state.visibleModels.delete(m.key);
+      } else {
+        state.visibleModels.add(m.key);
+      }
+      renderModelToggles();
+      renderCases();
+    };
+    wrap.appendChild(btn);
+  });
+}
+
+function openLightbox(items, startIdx) {
+  state.lbItems = items;
+  state.lbIndex = startIdx;
+  const lb = document.getElementById("lightbox");
+  lb.classList.add("open");
+  lb.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+  updateLightbox();
+}
+
+function closeLightbox() {
+  const lb = document.getElementById("lightbox");
+  lb.classList.remove("open");
+  lb.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+}
+
+function updateLightbox() {
+  const item = state.lbItems[state.lbIndex];
+  if (!item) return;
+  document.getElementById("lb-img").src = item.src;
+  document.getElementById("lb-img").alt = item.label;
+  document.getElementById("lb-title").innerHTML = `
+    <span>${item.caseNum} · ${item.label}</span>
+    ${item.meta ? `<span class="mono" style="color:var(--gold)">${item.meta}</span>` : ""}
+    ${item.tag ? `<span class="pill ${item.tagKind || ''}">${item.tag}</span>` : ""}
+  `;
+  const strip = document.getElementById("lb-strip");
+  strip.innerHTML = "";
+  state.lbItems.forEach((it, idx) => {
+    const b = document.createElement("button");
+    b.className = "lb-pill" + (idx === state.lbIndex ? " active" : "");
+    b.textContent = it.short;
+    b.onclick = () => { state.lbIndex = idx; updateLightbox(); };
+    strip.appendChild(b);
+  });
+}
+
+function renderCases() {
+  const root = document.getElementById("cases-root");
+  root.innerHTML = "";
+  const activeModels = state.mode === "compare"
+    ? ["chatgpt", state.compareKey]
+    : DATA.models.map(m => m.key).filter(k => state.visibleModels.has(k));
+
+  const filtered = DATA.cases.filter(c => state.category === "all" || c.category === state.category);
+
+  filtered.forEach(c => {
+    const card = document.createElement("article");
+    card.className = "case-card";
+    card.id = c.case_id;
+
+    // Build lightbox list for this case (refs + available model results in active order)
+    const lbItems = [];
+    c.refs.forEach(r => lbItems.push({
+      caseNum: c.num, short: r.label, label: `Исходник (${r.label})`, src: r.src, meta: "Входной референс", tag: "", tagKind: ""
+    }));
+    const modelLbIndex = {};
+    DATA.models.forEach(m => {
+      const res = c.results[m.key];
+      if (!res) return;
+      const bits = [];
+      if (res.time_s != null) bits.push(`${res.time_s} с`);
+      if (res.vram_gb != null) bits.push(`${res.vram_gb} ГБ`);
+      if (res.ssim != null) bits.push(`SSIM ${res.ssim.toFixed(2)}`);
+      modelLbIndex[m.key] = lbItems.length;
+      lbItems.push({
+        caseNum: c.num,
+        short: m.short,
+        label: m.name,
+        src: res.src,
+        meta: bits.join(" · "),
+        tag: res.tag,
+        tagKind: res.tag_kind,
+      });
+    });
+
+    const refsHtml = c.refs.length ? `
+      <div class="refs-row">
+        <span class="refs-label">Исходники</span>
+        ${c.refs.map((r, idx) => `
+          <button class="ref-thumb" data-ref-idx="${idx}" title="Открыть ${r.label} в полном размере">
+            <img src="${r.src}" alt="${r.label}" loading="lazy" />
+            <span>${r.label}</span>
+          </button>
+        `).join("")}
+      </div>
+    ` : "";
+
+    card.innerHTML = `
+      <div class="case-head">
+        <div>
+          <div class="case-title-row">
+            <span class="case-num">${c.num}</span>
+            <span class="case-cat">${c.cat_label}</span>
+          </div>
+          <h3>${c.title_ru}</h3>
+          <p class="case-goal">${c.goal_ru}</p>
+        </div>
+        ${refsHtml}
+      </div>
+      <div class="img-grid ${c.aspect} ${state.mode === 'compare' ? 'compare-mode' : ''}"></div>
+      <div class="case-verdict"><strong>Разбор:</strong> ${c.verdict_ru}</div>
+      <details class="prompt-box">
+        <summary>Показать точный промпт, отправленный в модели</summary>
+        <p>${c.prompt}</p>
+      </details>
+    `;
+
+    // Wire ref thumb clicks
+    card.querySelectorAll(".ref-thumb").forEach(btn => {
+      const idx = Number(btn.dataset.refIdx);
+      btn.onclick = () => openLightbox(lbItems, idx);
+    });
+
+    const grid = card.querySelector(".img-grid");
+    activeModels.forEach(mk => {
+      const m = MODEL_BY_KEY[mk];
+      const res = c.results[mk];
+      const tile = document.createElement("div");
+      const extraCls = mk === "chatgpt" ? " is-base" : (res && res.tag_kind === "win" ? " is-win" : "");
+      tile.className = "tile" + extraCls;
+
+      if (!res) {
+        tile.innerHTML = `
+          <div class="tile-top">
+            <span class="tile-model"><span class="dot" style="background:${m.color}"></span>${m.short}</span>
+            <span class="tile-metrics">T2I-only</span>
+          </div>
+          <div class="tile-na">Модель работает только в режиме Text-to-Image (не принимает референсы)</div>
+          <div class="tile-foot"><span class="pill">Не участвует в правках</span></div>
+        `;
+      } else {
+        const met = [];
+        if (res.time_s != null) met.push(`${res.time_s}с`);
+        if (res.ssim != null) met.push(`SSIM ${res.ssim.toFixed(2)}`);
+        tile.innerHTML = `
+          <div class="tile-top">
+            <span class="tile-model"><span class="dot" style="background:${m.color}"></span>${m.short}</span>
+            <span class="tile-metrics">${met.join(" · ") || "Эталон"}</span>
+          </div>
+          <div class="tile-img-wrap" title="Нажмите для зума 1:1 и переключения ← / →">
+            <img src="${res.src}" alt="${c.num} ${m.name}" loading="lazy" />
+            <span class="zoom-hint">🔍 Зум 1:1</span>
+          </div>
+          <div class="tile-foot">
+            <span class="pill ${res.tag_kind}">${res.tag || m.badge}</span>
+            ${res.vram_gb != null ? `<span class="mono" style="font-size:11px;color:var(--ink-muted)">${res.vram_gb} ГБ</span>` : ""}
+          </div>
+        `;
+        tile.querySelector(".tile-img-wrap").onclick = () => openLightbox(lbItems, modelLbIndex[mk]);
+      }
+      grid.appendChild(tile);
+    });
+
+    root.appendChild(card);
+  });
+}
+
+// Wire toolbar
+document.querySelectorAll("#cat-filters .chip").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("#cat-filters .chip").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    state.category = btn.dataset.cat;
+    renderCases();
+  };
+});
+
+document.getElementById("mode-grid").onclick = () => {
+  state.mode = "grid";
+  document.getElementById("mode-grid").classList.add("active");
+  document.getElementById("mode-compare").classList.remove("active");
+  document.getElementById("compare-picker-wrap").classList.remove("visible");
+  document.getElementById("model-toggles-wrap").style.display = "block";
+  renderCases();
+};
+
+document.getElementById("mode-compare").onclick = () => {
+  state.mode = "compare";
+  document.getElementById("mode-compare").classList.add("active");
+  document.getElementById("mode-grid").classList.remove("active");
+  document.getElementById("compare-picker-wrap").classList.add("visible");
+  document.getElementById("model-toggles-wrap").style.display = "none";
+  renderCases();
+};
+
+document.getElementById("compare-model").onchange = e => {
+  state.compareKey = e.target.value;
+  renderCases();
+};
+
+// Lightbox navigation
+document.getElementById("lb-close").onclick = closeLightbox;
+document.getElementById("lb-prev").onclick = () => {
+  state.lbIndex = (state.lbIndex - 1 + state.lbItems.length) % state.lbItems.length;
+  updateLightbox();
+};
+document.getElementById("lb-next").onclick = () => {
+  state.lbIndex = (state.lbIndex + 1) % state.lbItems.length;
+  updateLightbox();
+};
+document.getElementById("lb-stage").onclick = e => {
+  if (e.target.id === "lb-stage") closeLightbox();
+};
+document.addEventListener("keydown", e => {
+  if (!document.getElementById("lightbox").classList.contains("open")) return;
+  if (e.key === "Escape") closeLightbox();
+  if (e.key === "ArrowLeft") document.getElementById("lb-prev").click();
+  if (e.key === "ArrowRight") document.getElementById("lb-next").click();
+});
+
+renderModelToggles();
+renderCases();
+</script>
+</body>
+</html>
